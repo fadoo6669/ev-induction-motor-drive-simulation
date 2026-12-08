@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV Induction Motor Drive Simulation (IFOC + SVPWM) | Mentor: Prof. Zeeshan Ahmad Arfeen</title>
+  <!-- Load Inter Font with System Fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & RESPONSIVE DARK EXECUTIVE TELEMETRY THEME
+       ===================================================================== */
+    :root {
+      --bg: #070b12;
+      --card: #0f1623;
+      --card-inner: #0a0f18;
+      --border: #1e2c42;
+      --text: #f1f5fb;
+      --muted: #8fa4c2;
+      --cyan: #18e0ff;
+      --sky: #38bdf8;
+      --orange: #ff922b;
+      --green: #2ee67a;
+      --pink: #ff5c8a;
+      --yellow: #ffd43b;
+      --red: #ff4d4d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       2. HEADER CARD, EXECUTIVE TOP-RIGHT CREDIT CARD & CONTROL BAR
+       ===================================================================== */
+    .header-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      min-width: 0;
+      flex: 1 1 360px;
+    }
+
+    .motor-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.3);
+    }
+
+    .title-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .title-text h1 {
+      font-size: clamp(1.08rem, 2.2vw, 1.24rem);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .title-text h1 .sub-ifoc {
+      display: block;
+      color: var(--cyan);
+      font-size: clamp(1.04rem, 2.1vw, 1.16rem);
+      font-weight: 800;
+      margin-top: 1px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--green);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .subtitle {
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Executive Top-Right Credit Card */
+    .credit-card {
+      background: linear-gradient(135deg, rgba(16, 24, 39, 0.96) 0%, rgba(10, 15, 24, 0.98) 100%);
+      border: 1px solid rgba(255, 212, 59, 0.36);
+      box-shadow: 0 0 18px rgba(24, 224, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border-radius: 11px;
+      padding: 9px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .credit-mentor {
+      color: var(--yellow);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+    }
+
+    .credit-developer {
+      color: #dbeafe;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    @media (max-width: 720px) {
+      .credit-card {
+        width: 100%;
+        text-align: left;
+      }
+    }
+
+    /* Interactive Controls Row */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+    }
+
+    button {
+      background: #172133;
+      color: #f1f5fb;
+      border: 1px solid #2b3d59;
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.80rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 36px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: #202e47;
+      border-color: #3d567d;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    button.btn-primary:hover {
+      background: #0369a1;
+    }
+
+    button.btn-paused {
+      background: #10b981;
+      border-color: #34d399;
+      color: #04131d;
+      font-weight: 800;
+    }
+
+    .pill-toggle {
+      background: #131c2b;
+      border: 1px solid #2b3d59;
+      color: #f1f5fb;
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      user-select: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-toggle:hover {
+      background: #1d2a40;
+      border-color: #3d567d;
+    }
+
+    .pill-toggle.loop-active {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--green);
+    }
+
+    .pill-toggle .dot-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    /* =====================================================================
+       3. 6 LIVE KPI TELEMETRY CARDS
+       ===================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .kpi-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 1.14rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 3px;
+      white-space: nowrap;
+    }
+
+    .kpi-value span.sub-unit {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* =====================================================================
+       4. 2x2 MAIN SIMULATION PANELS GRID
+       ===================================================================== */
+    .panels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .panels-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .mode-pill {
+      align-self: flex-start;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      border: 1px solid rgba(24, 224, 255, 0.4);
+      background: rgba(24, 224, 255, 0.1);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .mode-pill.fw {
+      border-color: rgba(255, 212, 59, 0.45);
+      background: rgba(255, 212, 59, 0.12);
+      color: var(--yellow);
+    }
+
+    .mode-pill.regen {
+      border-color: rgba(46, 230, 122, 0.45);
+      background: rgba(46, 230, 122, 0.12);
+      color: var(--green);
+    }
+
+    .mode-pill.stop {
+      border-color: rgba(143, 164, 194, 0.45);
+      background: rgba(143, 164, 194, 0.12);
+      color: #cbd5e1;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 260px;
+      background: var(--card-inner);
+      border: 1px solid #182336;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .canvas-wrap.chart-wrap {
+      height: 255px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Panel 2 Side-by-Side Cutaway + 4 Stat Boxes */
+    .motor-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 10px;
+      align-items: stretch;
+      height: 260px;
+    }
+
+    @media (max-width: 480px) {
+      .motor-layout {
+        grid-template-columns: 1.15fr 0.95fr;
+        gap: 8px;
+      }
+    }
+
+    .motor-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--card-inner);
+      border: 1px solid #182336;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .motor-stats {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .m-stat-box {
+      background: var(--card-inner);
+      border: 1px solid #1a273b;
+      border-radius: 9px;
+      padding: 7px 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .m-stat-lbl {
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .m-stat-val {
+      font-size: 0.96rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    /* Oscilloscope Legends */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .leg-line {
+      width: 16px;
+      height: 2.5px;
+      border-radius: 2px;
+    }
+
+    .leg-dash {
+      width: 16px;
+      height: 0;
+      border-top: 2px dashed #cbd5e1;
+    }
+
+    /* =====================================================================
+       5. FOOTER
+       ===================================================================== */
+    footer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    footer strong {
+      color: #e2e8f0;
+    }
+
+    footer span.mentor-foot {
+      color: var(--yellow);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 1. TOP HEADER CARD -->
+    <header class="header-card">
+      <div class="header-top">
+        <!-- Left Block: Cyan-to-Emerald Lightning Icon + Stacked Title + Live Badge + Specs -->
+        <div class="header-left">
+          <div class="motor-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#04131d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div class="title-text">
+            <h1>
+              EV Induction Motor Drive Simulation
+              <span class="sub-ifoc">(IFOC + SVPWM)</span>
+            </h1>
+
+            <div class="live-badge" id="liveBadge">
+              <span class="live-dot" id="liveDot"></span>
+              <span id="liveText">LIVE RUNNING</span>
+            </div>
+
+            <div class="subtitle">
+              Real-Time Digital Twin &bull; 100 kW / 400 V DC 4-Pole Traction Drive
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Right Executive Credit Card -->
+        <aside class="credit-card" aria-label="Project Credits">
+          <div class="credit-mentor">Mentor: Prof. Zeeshan Ahmad Arfeen</div>
+          <div class="credit-developer">Developer: Engr. M. Fahad Hussain</div>
+        </aside>
+      </div>
+
+      <!-- Interactive Controls Row -->
+      <div class="controls-row">
+        <button class="btn-primary" id="btnPause" type="button">&#10074;&#10074; Pause</button>
+        <button id="btnRestart" type="button">&#8635; Restart</button>
+        <button id="btnSpeed" type="button">Speed: <strong style="color: var(--orange);" id="speedVal">1x</strong></button>
+        <button class="pill-toggle" id="btnGrade" type="button">
+          <span class="dot-status" id="gradeDot"></span>
+          <span id="gradeText">3&deg; Uphill Grade: AUTO</span>
+        </button>
+        <button class="pill-toggle loop-active" id="btnLoop" type="button">
+          <span id="loopText">Loop: ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 6 LIVE KPI METRIC CARDS -->
+    <section class="kpi-grid" aria-label="Live Telemetry Metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Cycle Time</div>
+        <div class="kpi-value" id="kpiTime">0.0 s <span class="sub-unit">/ 28.0s</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">EV Speed (Peak)</div>
+        <div class="kpi-value" style="color: var(--cyan);" id="kpiSpeed">0.0 km/h</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Motor Speed</div>
+        <div class="kpi-value" style="color: var(--sky);" id="kpiRpm">0 RPM</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Motor Torque</div>
+        <div class="kpi-value" style="color: var(--orange);" id="kpiTorque">0.0 N&middot;m</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Electrical Power</div>
+        <div class="kpi-value" style="color: var(--green);" id="kpiPower">+0.0 kW</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">HV Battery SOC</div>
+        <div class="kpi-value" style="color: var(--pink);" id="kpiSoc">85.000 %</div>
+      </div>
+    </section>
+
+    <!-- 3. 2x2 LIVE SIMULATION PANELS -->
+    <section class="panels-grid">
+      <!-- PANEL 1: LIVE ELECTRIC VEHICLE & POWERTRAIN ENERGY FLOW -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">1. Live Electric Vehicle &amp; Powertrain Energy Flow</div>
+          <div class="mode-pill" id="evModeBadge">FLUX PRE-CHARGE</div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cvEV"></canvas>
+        </div>
+      </div>
+
+      <!-- PANEL 2: LIVE 3-PHASE INDUCTION MOTOR (ROTOR & MAGNETIC FIELD) -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">2. Live 3-Phase Induction Motor (Rotor &amp; Magnetic Field)</div>
+          <div class="mode-pill fw" id="motorModeBadge">CONSTANT TORQUE (&le;3000 RPM)</div>
+        </div>
+        <div class="motor-layout">
+          <div class="motor-canvas-wrap">
+            <canvas id="cvMotor"></canvas>
+          </div>
+          <div class="motor-stats">
+            <div class="m-stat-box">
+              <div class="m-stat-lbl">Rotor Speed</div>
+              <div class="m-stat-val" style="color: var(--cyan);" id="mRpm">0 RPM</div>
+            </div>
+            <div class="m-stat-box">
+              <div class="m-stat-lbl">Rotor Flux [|&psi;r|]</div>
+              <div class="m-stat-val" style="color: var(--yellow);" id="mFlux">0.000 Wb</div>
+            </div>
+            <div class="m-stat-box">
+              <div class="m-stat-lbl">Motor Torque</div>
+              <div class="m-stat-val" style="color: var(--orange);" id="mTorque">0.0 N&middot;m</div>
+            </div>
+            <div class="m-stat-box">
+              <div class="m-stat-lbl">DC-Link Bus</div>
+              <div class="m-stat-val" style="color: #7dd3fc;" id="mVdc">400.0 V</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: LIVE SPEED TRACKING & MOTOR TORQUE -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">3. Live Speed Tracking &amp; Motor Torque</div>
+          <div class="legend-row">
+            <span class="leg-item"><span class="leg-dash"></span>Ref Speed</span>
+            <span class="leg-item"><span class="leg-line" style="background: var(--cyan);"></span>Actual Speed</span>
+            <span class="leg-item"><span class="leg-line" style="background: var(--orange);"></span>Torque</span>
+          </div>
+        </div>
+        <div class="canvas-wrap chart-wrap">
+          <canvas id="cvSpeedTorque"></canvas>
+        </div>
+      </div>
+
+      <!-- PANEL 4: LIVE POWER (+ MOTORING / - REGEN) & BATTERY SOC -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">4. Live Power (+ Motoring / - Regen) &amp; Battery SOC</div>
+          <div class="legend-row">
+            <span class="leg-item"><span class="leg-line" style="background: var(--green);"></span>Power (kW)</span>
+            <span class="leg-item"><span class="leg-line" style="background: var(--pink);"></span>Battery SOC (%)</span>
+          </div>
+        </div>
+        <div class="canvas-wrap chart-wrap">
+          <canvas id="cvPowerSOC"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FOOTER -->
+    <footer>
+      <div>Closed-Loop RK2 State-Space Solver (20 kHz Control Step) &bull; Indirect Field-Oriented Control (IFOC) + Space Vector PWM</div>
+      <div>Simulation auto-starts on load &bull; <span class="mentor-foot">Mentor: Prof. Zeeshan Ahmad Arfeen</span> &bull; Developer: <strong>Engr. M. Fahad Hussain</strong></div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. CLOSED-LOOP 20 kHz IFOC + SVPWM INDUCTION MOTOR PHYSICS ENGINE
+         ===================================================================== */
+      const Ts          = 50e-6;             // 50 us control step (20 kHz)
+      const T_end       = 28.0;              // 28.0 s drive cycle duration
+      const P_poles     = 2;                 // 4-pole machine (2 pole pairs)
+      const Rs          = 0.015;             // Stator resistance (Ohm)
+      const Rr          = 0.012;             // Rotor resistance (Ohm)
+      const Lls         = 0.25e-3;           // Stator leakage inductance (H)
+      const Llr         = 0.25e-3;           // Rotor leakage inductance (H)
+      const Lm          = 9.50e-3;           // Magnetizing inductance (H)
+      const Ls          = Lls + Lm;          // Total stator inductance (H)
+      const Lr          = Llr + Lm;          // Total rotor inductance (H)
+      const sigma       = 1 - (Lm * Lm) / (Ls * Lr);
+      const sigma_Ls    = sigma * Ls;
+      const kr          = Lm / Lr;
+      const tau_r       = Lr / Rr;
+      const Jm          = 0.08;              // Motor rotor inertia (kg.m^2)
+      const Bm          = 0.005;             // Viscous damping (N.m.s/rad)
+
+      const psi_r_rated = 0.30;              // Rated rotor flux linkage (Wb)
+      const N_base      = 3000;              // Base speed (RPM)
+      const wm_base     = (N_base * 2 * Math.PI) / 60;
+      const wm_fw_start = 0.85 * wm_base;    // Field weakening onset (2550 RPM)
+
+      // EV Longitudinal Road-Load Dynamics
+      const Mv          = 1500;              // Vehicle mass (kg)
+      const rw          = 0.31;              // Wheel radius (m)
+      const G           = 9.0;               // Single-speed gear ratio
+      const eta_gear    = 0.95;              // Gearbox efficiency
+      const Cd          = 0.28;              // Aerodynamic drag coefficient
+      const Af          = 2.30;              // Vehicle frontal area (m^2)
+      const Crr         = 0.012;             // Rolling resistance coefficient
+      const rho_air     = 1.225;             // Air density (kg/m^3)
+      const g           = 9.81;              // Gravitational acceleration (m/s^2)
+      const J_eq        = Jm + (Mv * rw * rw) / (G * G * eta_gear);
+
+      // 60 kWh HV Battery Pack & SVPWM Inverter
+      const Vdc_nom     = 400;               // Nominal DC-link voltage (V)
+      const I_max       = 450;               // Peak inverter phase current (A)
+      const T_max       = 320;               // Peak motor torque limit (N.m)
+      const Batt_kWh    = 60;                // Battery pack energy capacity (kWh)
+      const Batt_Cap_As = (Batt_kWh * 3600 * 1000) / Vdc_nom;
+      const R_batt      = 0.04;              // Battery internal resistance (Ohm)
+
+      // IFOC Current & Speed PI Controllers
+      const wc_i        = 1500;
+      const Kp_d        = sigma_Ls * wc_i;
+      const Ki_d        = (Rs + kr * kr * Rr) * wc_i;
+      const Kp_q        = Kp_d;
+      const Ki_q        = Ki_d;
+
+      const wc_w        = 25;
+      const Kp_w        = J_eq * wc_w;
+      const Ki_w        = (J_eq * wc_w * wc_w) / 4;
+
+      // Precomputed State-Space Matrix Coefficients
+      const a11         = -(Rs + kr * kr * Rr) / sigma_Ls;
+      const a13         = kr / (sigma_Ls * tau_r);
+      const b1          = 1 / sigma_Ls;
+      const inv_tau_r   = 1 / tau_r;
+      const Lm_tau_r    = Lm / tau_r;
+
+      /* =====================================================================
+         2. SIMULATION STATE & DRIVE-CYCLE PROFILE
+         ===================================================================== */
+      let t = 0;
+      let is_alpha = 0, is_beta = 0;
+      let psi_ra = 0, psi_rb = 0, psi_r_est = 0;
+      let wm = 0, theta_e = 0;
+      let Vdc_actual = Vdc_nom, SOC = 0.85;
+      let int_w = 0, int_d = 0, int_q = 0;
+
+      // Animation states
+      let road_shift = 0;
+      let theta_wheel = 0;
+      let theta_rotor = 0;
+      let flow_phase = 0;
+      let road_tilt_vis = 0;
+
+      let peakSpeed = 0;
+      let history = [];
+      let latestState = null;
+
+      // Interactive control states
+      let running = true;
+      let speedMult = 1;       // 1x -> 2x -> 0.5x
+      let gradeMode = 'AUTO';  // 'AUTO' | 'ON' | 'OFF'
+      let loopEnabled = true;
+
+      /**
+       * Computes target reference speed (km/h) and road grade (deg)
+       * across the 28.0-second drive cycle.
+       */
+      function getRefProfile(tk) {
+        let v_ref = 0;
+        if (tk < 1.5) {
+          // 0 - 1.5s: Standstill rotor flux pre-charge
+          v_ref = 0;
+        } else if (tk < 13.0) {
+          // 1.5 - 13.0s: Smooth cosine S-curve acceleration to 100 km/h
+          const tau = (tk - 1.5) / 11.5;
+          v_ref = 100 * 0.5 * (1 - Math.cos(Math.PI * tau));
+        } else if (tk < 17.5) {
+          // 13.0 - 17.5s: 100 km/h highway cruise
+          v_ref = 100;
+        } else if (tk < 26.5) {
+          // 17.5 - 26.5s: Smooth regenerative braking deceleration back to 0 km/h
+          const tau = (tk - 17.5) / 9.0;
+          v_ref = 100 * 0.5 * (1 + Math.cos(Math.PI * tau));
+        } else {
+          // 26.5 - 28.0s: Standstill hold
+          v_ref = 0;
+        }
+
+        let grade = 0.0;
+        if (gradeMode === 'ON') {
+          grade = 3.0;
+        } else if (gradeMode === 'OFF') {
+          grade = 0.0;
+        } else {
+          grade = (tk >= 14.0 && tk <= 17.5) ? 3.0 : 0.0;
+        }
+
+        return { v_ref, grade };
+      }
+
+      /**
+       * Resets all electromagnetic, mechanical, and battery states to t = 0.
+       */
+      function resetSim() {
+        t = 0;
+        is_alpha = 0; is_beta = 0;
+        psi_ra = 0; psi_rb = 0; psi_r_est = 0;
+        wm = 0; theta_e = 0;
+        Vdc_actual = Vdc_nom;
+        SOC = 0.85;
+        int_w = 0; int_d = 0; int_q = 0;
+        road_shift = 0; theta_wheel = 0; theta_rotor = 0; flow_phase = 0;
+        road_tilt_vis = 0;
+        peakSpeed = 0;
+        history = [];
+        latestState = {
+          t: 0, v_ref: 0, v_kmh: 0, v_veh: 0, grade: 0,
+          rpm: 0, wm: 0, Te: 0, P_kW: 0,
+          psi_mag: 0, Vdc: Vdc_nom, SOC_pct: 85.0,
+          is_alpha: 0, is_beta: 0
+        };
+      }
+
+      /**
+       * Advances the closed-loop 20 kHz RK2 state-space solver by `steps` iterations.
+       */
+      function stepPhysics(steps) {
+        let last = latestState;
+        for (let s = 0; s < steps; s++) {
+          if (t >= T_end) {
+            if (loopEnabled) {
+              if (t >= T_end + 1.5) {
+                resetSim();
+              } else {
+                t += Ts;
+                continue;
+              }
+            } else {
+              running = false;
+              updatePlayButton();
+              break;
+            }
+          }
+
+          const { v_ref, grade } = getRefProfile(t);
+          const wm_ref = ((v_ref / 3.6) / rw) * G;
+
+          // 1. EV Longitudinal Road-Load Dynamics
+          const v_veh = (wm / G) * rw;
+          const theta_road = (grade * Math.PI) / 180;
+          const creep = Math.tanh(Math.max(v_veh, 0) / 0.05);
+          const F_aero = 0.5 * rho_air * Cd * Af * v_veh * v_veh * Math.sign(v_veh);
+          const F_roll = creep * (Mv * g * Crr * Math.cos(theta_road));
+          const F_grade = creep * (Mv * g * Math.sin(theta_road));
+          const TL_motor = ((F_aero + F_roll + F_grade) * rw) / (G * eta_gear);
+
+          // 2. Clarke & Park Transformations (alpha-beta -> d-q)
+          const cos_te = Math.cos(theta_e);
+          const sin_te = Math.sin(theta_e);
+          const ids = is_alpha * cos_te + is_beta * sin_te;
+          const iqs = -is_alpha * sin_te + is_beta * cos_te;
+
+          // 3. Field Weakening (>2550 RPM) & Rotor Flux Observer
+          const psi_r_ref = (Math.abs(wm) > wm_fw_start)
+            ? psi_r_rated * (wm_fw_start / Math.abs(wm))
+            : psi_r_rated;
+
+          psi_r_est += (Ts / tau_r) * (Lm * ids - psi_r_est);
+          const psi_ctrl = Math.max(psi_r_est, 0.05);
+
+          let ids_ref = (psi_r_ref + 1.5 * (psi_r_ref - psi_r_est)) / Lm;
+          ids_ref = Math.max(Math.min(ids_ref, 120), -60);
+
+          // 4. Outer Speed PI Controller & Current Vector Limiting
+          const err_w = wm_ref - wm;
+          const Te_unsat = Kp_w * err_w + int_w;
+          const Te_ref = Math.max(Math.min(Te_unsat, T_max), -T_max);
+
+          const Kt = 1.5 * P_poles * kr * psi_ctrl;
+          const iqs_cmd = Te_ref / Kt;
+          const iqs_limit = Math.sqrt(Math.max(I_max * I_max - ids_ref * ids_ref, 0));
+          const iqs_ref = Math.max(Math.min(iqs_cmd, iqs_limit), -iqs_limit);
+
+          if (Te_unsat === Te_ref && Math.abs(iqs_cmd) <= iqs_limit) {
+            int_w += Ki_w * err_w * Ts;
+          }
+
+          // 5. Indirect Field Orientation: Slip Frequency & Electrical Angle
+          const wr = P_poles * wm;
+          const w_sl = (Lm / (tau_r * psi_ctrl)) * iqs_ref;
+          const we = wr + w_sl;
+          theta_e = (theta_e + we * Ts) % (2 * Math.PI);
+
+          // 6. Inner d-q Current PI Controllers + Decoupling
+          const err_d = ids_ref - ids;
+          const err_q = iqs_ref - iqs;
+          let vds_cmd = Kp_d * err_d + int_d - we * sigma_Ls * iqs;
+          let vqs_cmd = Kp_q * err_q + int_q + we * sigma_Ls * ids + we * kr * psi_ctrl;
+
+          // 7. SVPWM Dynamic Voltage Circle Limiting
+          const V_max_dyn = Vdc_actual / Math.sqrt(3);
+          const V_mag = Math.hypot(vds_cmd, vqs_cmd);
+          if (V_mag > V_max_dyn) {
+            const sc = V_max_dyn / V_mag;
+            vds_cmd *= sc;
+            vqs_cmd *= sc;
+          } else {
+            int_d += Ki_d * err_d * Ts;
+            int_q += Ki_q * err_q * Ts;
+          }
+
+          const vs_alpha = vds_cmd * cos_te - vqs_cmd * sin_te;
+          const vs_beta  = vds_cmd * sin_te + vqs_cmd * cos_te;
+
+          // 8. RK2 State-Space Integration
+          const a14 = (kr * wr) / sigma_Ls;
+
+          const disa_1  = a11 * is_alpha + a13 * psi_ra + a14 * psi_rb + b1 * vs_alpha;
+          const disb_1  = a11 * is_beta  - a14 * psi_ra + a13 * psi_rb + b1 * vs_beta;
+          const dpsra_1 = -inv_tau_r * psi_ra - wr * psi_rb + Lm_tau_r * is_alpha;
+          const dpsrb_1 =  wr * psi_ra - inv_tau_r * psi_rb + Lm_tau_r * is_beta;
+
+          const isa_p  = is_alpha + disa_1 * Ts;
+          const isb_p  = is_beta  + disb_1 * Ts;
+          const psra_p = psi_ra   + dpsra_1 * Ts;
+          const psrb_p = psi_rb   + dpsrb_1 * Ts;
+
+          const disa_2  = a11 * isa_p + a13 * psra_p + a14 * psrb_p + b1 * vs_alpha;
+          const disb_2  = a11 * isb_p - a14 * psra_p + a13 * psrb_p + b1 * vs_beta;
+          const dpsra_2 = -inv_tau_r * psra_p - wr * psrb_p + Lm_tau_r * isa_p;
+          const dpsrb_2 =  wr * psra_p - inv_tau_r * psrb_p + Lm_tau_r * isb_p;
+
+          is_alpha += 0.5 * (disa_1 + disa_2) * Ts;
+          is_beta  += 0.5 * (disb_1 + disb_2) * Ts;
+          psi_ra   += 0.5 * (dpsra_1 + dpsra_2) * Ts;
+          psi_rb   += 0.5 * (dpsrb_1 + dpsrb_2) * Ts;
+
+          const Te = 1.5 * P_poles * kr * (psi_ra * is_beta - psi_rb * is_alpha);
+          wm = Math.max(wm + ((Te - TL_motor - Bm * wm) / J_eq) * Ts, 0);
+
+          // 9. HV Battery Pack SOC & DC-Link Voltage Drop Model
+          const P_elec = 1.5 * (vs_alpha * is_alpha + vs_beta * is_beta);
+          const P_batt = (P_elec >= 0) ? (P_elec / 0.97) : (P_elec * 0.94);
+          const I_batt = P_batt / Vdc_actual;
+          Vdc_actual = Vdc_nom - I_batt * R_batt;
+          SOC -= (I_batt * Ts) / Batt_Cap_As;
+
+          const v_kmh = v_veh * 3.6;
+          if (v_kmh > peakSpeed) peakSpeed = v_kmh;
+
+          t += Ts;
+          last = {
+            t: Math.max(0, Math.min(t, T_end)),
+            v_ref,
+            v_kmh,
+            v_veh,
+            grade,
+            rpm: (wm * 60) / (2 * Math.PI),
+            wm,
+            Te,
+            P_kW: P_elec / 1000,
+            psi_mag: Math.hypot(psi_ra, psi_rb),
+            Vdc: Vdc_actual,
+            SOC_pct: SOC * 100,
+            is_alpha,
+            is_beta
+          };
+        }
+        latestState = last;
+        return last;
+      }
+
+      /* =====================================================================
+         3. RESPONSIVE HIGH-DPI CANVAS SIZING & RESIZE HANDLER
+         ===================================================================== */
+      const canvases = {
+        ev:    document.getElementById('cvEV'),
+        motor: document.getElementById('cvMotor'),
+        st:    document.getElementById('cvSpeedTorque'),
+        ps:    document.getElementById('cvPowerSOC')
+      };
+
+      const ctxs = {
+        ev:    canvases.ev.getContext('2d'),
+        motor: canvases.motor.getContext('2d'),
+        st:    canvases.st.getContext('2d'),
+        ps:    canvases.ps.getContext('2d')
+      };
+
+      function resizeAllCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+        Object.values(canvases).forEach(cv => {
+          const rect = cv.parentElement.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            cv.width = Math.round(rect.width * dpr);
+            cv.height = Math.round(rect.height * dpr);
+          }
+        });
+        if (latestState) {
+          renderFrame(latestState);
+        }
+      }
+
+      window.addEventListener('resize', resizeAllCanvases);
+
+      /* =====================================================================
+         4. PANEL 1: LIVE ELECTRIC VEHICLE & POWERTRAIN ENERGY FLOW
+         ===================================================================== */
+      function drawEV(st) {
+        const cv = canvases.ev;
+        const ctx = ctxs.ev;
+        const dpr = window.devicePixelRatio || 1;
+        const W = cv.width / dpr;
+        const H = cv.height / dpr;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        // Clean Non-Overlapping Top HUD Overlay
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 13.5px Inter, sans-serif';
+        ctx.fillText(`Time: ${st.t.toFixed(1)}s   |   Speed: ${st.v_kmh.toFixed(1)} km/h`, 16, 25);
+
+        if (st.grade > 0) {
+          ctx.fillStyle = '#ff922b';
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.fillText(`+3.0° UPHILL CLIMB ACTIVE! (Extra Load Torque)`, 16, 45);
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '500 12px Inter, sans-serif';
+          ctx.fillText(`Road Slope: 0.0° (Flat Highway)   |   Peak: ${peakSpeed.toFixed(1)} km/h`, 16, 45);
+        }
+
+        // Smooth Road Tilt (+3 deg) during Uphill Climb
+        const targetTilt = st.grade > 0 ? -0.052 : 0;
+        road_tilt_vis += (targetTilt - road_tilt_vis) * 0.14;
+
+        const roadY = H * 0.82;
+        ctx.save();
+        ctx.translate(W * 0.5, roadY);
+        ctx.rotate(road_tilt_vis);
+        ctx.translate(-W * 0.5, -roadY);
+
+        // Road Surface Line
+        ctx.strokeStyle = st.grade > 0 ? '#ff922b' : '#7f8fa6';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-40, roadY);
+        ctx.lineTo(W + 40, roadY);
+        ctx.stroke();
+
+        // Moving Yellow Dashed Lane Lines
+        road_shift = (road_shift + st.v_veh * 0.6 * speedMult) % 62;
+        ctx.strokeStyle = '#ffd43b';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([28, 34]);
+        ctx.lineDashOffset = road_shift;
+        ctx.beginPath();
+        ctx.moveTo(-40, roadY + 17);
+        ctx.lineTo(W + 40, roadY + 17);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Responsive EV Scale & Centered Placement
+        const scale = Math.min(W / 640, H / 260);
+        const carW = 365 * scale;
+        const bx = (W - carW) * 0.5;
+        const by = roadY - 32 * scale;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(scale, scale);
+
+        // Sleek Blue EV Silhouette
+        ctx.fillStyle = '#1565c0';
+        ctx.strokeStyle = '#4fc3f7';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(10, -44);
+        ctx.lineTo(72, -50);
+        ctx.lineTo(138, -100);
+        ctx.lineTo(258, -100);
+        ctx.lineTo(324, -54);
+        ctx.lineTo(365, -40);
+        ctx.lineTo(365, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cabin Windows
+        ctx.fillStyle = '#091526';
+        ctx.beginPath();
+        ctx.moveTo(84, -52);
+        ctx.lineTo(142, -92);
+        ctx.lineTo(250, -92);
+        ctx.lineTo(304, -52);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Headlight & Glowing Red Regenerative Brake Light
+        ctx.fillStyle = '#fff3bf';
+        ctx.fillRect(356, -34, 10, 11);
+
+        const isRegen = st.P_kW < -0.5;
+        ctx.fillStyle = isRegen ? '#ff2a2a' : '#63171b';
+        if (isRegen) {
+          ctx.shadowColor = '#ff2a2a';
+          ctx.shadowBlur = 18;
+        }
+        ctx.fillRect(-3, -36, 9, 14);
+        ctx.shadowBlur = 0;
+
+        // Internal HV BATTERY <-> INV <-> IM Block Diagram
+        ctx.fillStyle = '#162032';
+        ctx.strokeStyle = '#2ee67a';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(72, -34, 108, 24);
+        ctx.strokeRect(72, -34, 108, 24);
+
+        ctx.fillStyle = '#2ee67a';
+        ctx.fillRect(74, -32, 104 * (st.SOC_pct / 100), 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9.5px Inter, sans-serif';
+        ctx.fillText('HV BATTERY', 89, -18);
+
+        ctx.fillStyle = '#e8590c';
+        ctx.fillRect(202, -32, 44, 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('INV', 215, -17);
+
+        ctx.fillStyle = '#c92a2a';
+        ctx.beginPath();
+        ctx.roundRect(266, -34, 46, 25, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('IM', 283, -18);
+
+        // Animated Bidirectional Energy Flow Particles (Green Forward / Orange Reverse)
+        const flowStep = Math.abs(st.P_kW) > 0.25 ? (isRegen ? -2.3 : 2.3) * speedMult : 0;
+        flow_phase = (flow_phase + flowStep + 84) % 84;
+        ctx.fillStyle = isRegen ? '#ff922b' : '#51cf66';
+        ctx.shadowColor = isRegen ? '#ff922b' : '#51cf66';
+        ctx.shadowBlur = 6;
+        for (let p = 0; p < 3; p++) {
+          const px = 182 + ((flow_phase + p * 28) % 84);
+          ctx.beginPath();
+          ctx.arc(px, -21, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // Spinning Spoked Wheels
+        theta_wheel += (st.v_veh / rw) * 0.035 * speedMult;
+        [64, 300].forEach(wx => {
+          const wy = 2;
+          ctx.fillStyle = '#12161f';
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(wx, wy, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 2;
+          for (let s = 0; s < 2; s++) {
+            const a = theta_wheel + (s * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(wx - 22 * Math.cos(a), wy - 22 * Math.sin(a));
+            ctx.lineTo(wx + 22 * Math.cos(a), wy + 22 * Math.sin(a));
+            ctx.stroke();
+          }
+        });
+
+        ctx.restore();
+
+        // Aerodynamic Wind Streaks above 15 km/h
+        if (st.v_kmh > 15) {
+          ctx.strokeStyle = 'rgba(79, 195, 247, 0.55)';
+          ctx.lineWidth = 1.8;
+          const shift = (road_shift * 2.2) % 110;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.90 - shift, H * 0.36);
+          ctx.lineTo(W * 0.98 - shift, H * 0.36);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(W * 0.85 - shift, H * 0.48);
+          ctx.lineTo(W * 0.95 - shift, H * 0.48);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         5. PANEL 2: LIVE 3-PHASE INDUCTION MOTOR CUTAWAY
+         ===================================================================== */
+      function drawMotor(st) {
+        const cv = canvases.motor;
+        const ctx = ctxs.motor;
+        const dpr = window.devicePixelRatio || 1;
+        const W = cv.width / dpr;
+        const H = cv.height / dpr;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const scale = Math.min(W, H) / 260;
+
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        // Outer Stator Core
+        ctx.fillStyle = '#1f293b';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 112, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner Air Gap Cavity
+        ctx.fillStyle = '#090e17';
+        ctx.beginPath();
+        ctx.arc(0, 0, 78, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 6 Pulsing RGB Stator Winding Coils Scaled by Instantaneous Phase Currents
+        const ia = st.is_alpha;
+        const ib = -0.5 * st.is_alpha + (Math.sqrt(3) / 2) * st.is_beta;
+        const ic = -0.5 * st.is_alpha - (Math.sqrt(3) / 2) * st.is_beta;
+        const phases = [ia, -ic, ib, -ia, ic, -ib];
+        const colors = ['#ff4d4d', '#2ee67a', '#339af0', '#ff4d4d', '#2ee67a', '#339af0'];
+        const labels = ['A+', 'C-', 'B+', 'A-', 'C+', 'B-'];
+
+        for (let c = 0; c < 6; c++) {
+          const ang = (c * Math.PI) / 3;
+          const px = 94 * Math.cos(ang);
+          const py = 94 * Math.sin(ang);
+          const r = 9.5 + 4.5 * Math.min(Math.abs(phases[c]) / 240, 1);
+
+          ctx.fillStyle = colors[c];
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 8px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labels[c], px, py);
+        }
+
+        // Spinning Squirrel-Cage Rotor
+        theta_rotor = (theta_rotor + st.wm * 0.004 * speedMult) % (2 * Math.PI);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 12 Orange Copper Rotor Bars
+        for (let b = 0; b < 12; b++) {
+          const ang = theta_rotor + b * ((2 * Math.PI) / 12);
+          const bx = 53 * Math.cos(ang);
+          const by = 53 * Math.sin(ang);
+          ctx.fillStyle = '#ff922b';
+          ctx.beginPath();
+          ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Central Shaft & Cyan Keyway Marker
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#18e0ff';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(22 * Math.cos(theta_rotor), 22 * Math.sin(theta_rotor));
+        ctx.stroke();
+
+        // Rotating Yellow Magnetic Flux Linkage Arrow |ψr|
+        const fluxAng = theta_rotor + Math.sign(st.Te) * 0.28;
+        const vecLen = 76 * (st.psi_mag / psi_r_rated);
+        const ex = vecLen * Math.cos(fluxAng);
+        const ey = vecLen * Math.sin(fluxAng);
+
+        ctx.strokeStyle = '#ffd43b';
+        ctx.fillStyle = '#ffd43b';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Arrowhead
+        const headLen = 11;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(
+          ex - headLen * Math.cos(fluxAng - 0.42),
+          ey - headLen * Math.sin(fluxAng - 0.42)
+        );
+        ctx.lineTo(
+          ex - headLen * Math.cos(fluxAng + 0.42),
+          ey - headLen * Math.sin(fluxAng + 0.42)
+        );
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         6. PANELS 3 & 4: DUAL-AXIS REAL-TIME OSCILLOSCOPES (0s - 28.0s)
+         ===================================================================== */
+      function drawDualAxisChart(cv, ctx, traces, y1Range, y2Range, y1Color, y2Color) {
+        const dpr = window.devicePixelRatio || 1;
+        const W = cv.width / dpr;
+        const H = cv.height / dpr;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 46;
+        const padR = 52;
+        const padT = 18;
+        const padB = 34;
+        const pw = W - padL - padR;
+        const ph = H - padT - padB;
+
+        if (pw <= 10 || ph <= 10) {
+          ctx.restore();
+          return;
+        }
+
+        // Grid Lines
+        ctx.strokeStyle = '#192438';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (ph * i) / 4;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+          ctx.stroke();
+        }
+        for (let i = 0; i <= 7; i++) {
+          const x = padL + (pw * i) / 7;
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, H - padB);
+          ctx.stroke();
+        }
+
+        // Left & Right Y-Axis Tick Labels
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (ph * i) / 4;
+          const v1 = y1Range[1] - ((y1Range[1] - y1Range[0]) * i) / 4;
+          ctx.fillStyle = y1Color;
+          ctx.textAlign = 'right';
+          ctx.fillText(v1.toFixed(0), padL - 7, y);
+
+          const v2 = y2Range[1] - ((y2Range[1] - y2Range[0]) * i) / 4;
+          ctx.fillStyle = y2Color;
+          ctx.textAlign = 'left';
+          ctx.fillText(
+            v2.toFixed(y2Range[1] - y2Range[0] < 2 ? 2 : 0),
+            W - padR + 7,
+            y
+          );
+        }
+
+        // Bottom X-Axis Time Labels (0s to 28s)
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 10.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        for (let i = 0; i <= 7; i++) {
+          ctx.fillText(`${i * 4}s`, padL + (pw * i) / 7, H - 16);
+        }
+        ctx.fillText('Simulation Time (s)', padL + pw / 2, H - 3);
+
+        if (history.length < 2) {
+          ctx.restore();
+          return;
+        }
+
+        // Clamped Plot Area for Time-Series Curves
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT - 1, pw + 0.5, ph + 2);
+        ctx.clip();
+
+        traces.forEach(tr => {
+          const rng = tr.axis === 1 ? y1Range : y2Range;
+          ctx.strokeStyle = tr.color;
+          ctx.lineWidth = tr.width || 2.3;
+          ctx.setLineDash(tr.dash || []);
+          ctx.beginPath();
+
+          let started = false;
+          for (let idx = 0; idx < history.length; idx++) {
+            const pt = history[idx];
+            if (idx > 0 && pt.t < history[idx - 1].t) {
+              started = false;
+            }
+            const tc = Math.max(0, Math.min(pt.t, T_end));
+            const val = pt[tr.key];
+            const x = padL + (tc / T_end) * pw;
+            const y = padT + ph - ((val - rng[0]) / (rng[1] - rng[0])) * ph;
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         7. MASTER FRAME RENDERER & TELEMETRY HUD UPDATER
+         ===================================================================== */
+      function renderFrame(st) {
+        drawEV(st);
+        drawMotor(st);
+
+        // Panel 3: Dual-Axis Speed Tracking & Motor Torque
+        drawDualAxisChart(
+          canvases.st,
+          ctxs.st,
+          [
+            { key: 'v_ref', color: '#cbd5e1', dash: [6, 5], width: 1.7, axis: 1 },
+            { key: 'v_kmh', color: '#18e0ff', width: 2.5, axis: 1 },
+            { key: 'Te',    color: '#ff922b', width: 2.1, axis: 2 }
+          ],
+          [0, 115],
+          [-220, 320],
+          '#18e0ff',
+          '#ff922b'
+        );
+
+        // Panel 4: Dual-Axis Electrical Power & HV Battery SOC
+        drawDualAxisChart(
+          canvases.ps,
+          ctxs.ps,
+          [
+            { key: 'P_kW',    color: '#2ee67a', width: 2.4, axis: 1 },
+            { key: 'SOC_pct', color: '#ff5c8a', width: 2.4, axis: 2 }
+          ],
+          [-75, 95],
+          [84.60, 85.05],
+          '#2ee67a',
+          '#ff5c8a'
+        );
+
+        // Update Dynamic Mode Pills
+        const evBadge = document.getElementById('evModeBadge');
+        const motBadge = document.getElementById('motorModeBadge');
+        evBadge.className = 'mode-pill';
+
+        if (st.t < 1.5) {
+          evBadge.textContent = 'FLUX PRE-CHARGE';
+          motBadge.textContent = 'MAGNETIZING FLUX BUILD-UP';
+        } else if (st.P_kW < -0.5) {
+          evBadge.textContent = 'REGENERATIVE BRAKING (CHARGING)';
+          evBadge.classList.add('regen');
+          motBadge.textContent = 'REGENERATIVE GENERATOR MODE';
+        } else if (st.v_kmh < 0.5 && st.t > 25) {
+          evBadge.textContent = 'COMPLETE STOP (0 km/h)';
+          evBadge.classList.add('stop');
+          motBadge.textContent = 'STANDSTILL HOLD';
+        } else if (st.rpm > N_base) {
+          evBadge.textContent = 'HIGH-SPEED FIELD WEAKENING';
+          evBadge.classList.add('fw');
+          motBadge.textContent = 'FIELD WEAKENING (>3000 RPM)';
+        } else {
+          evBadge.textContent = 'CONSTANT-TORQUE ACCELERATION';
+          motBadge.textContent = 'CONSTANT TORQUE (≤3000 RPM)';
+        }
+
+        // Update 6 KPI Cards & 4 Motor Telemetry Cards
+        document.getElementById('kpiTime').innerHTML = `${st.t.toFixed(1)} s <span class="sub-unit">/ 28.0s</span>`;
+        document.getElementById('kpiSpeed').textContent = `${st.v_kmh.toFixed(1)} km/h`;
+        document.getElementById('kpiRpm').textContent = `${Math.round(st.rpm)} RPM`;
+        document.getElementById('kpiTorque').textContent = `${st.Te.toFixed(1)} N·m`;
+
+        const pEl = document.getElementById('kpiPower');
+        const pSign = st.P_kW >= 0 ? '+' : '';
+        pEl.textContent = `${pSign}${st.P_kW.toFixed(1)} kW`;
+        pEl.style.color = st.P_kW < -0.5 ? 'var(--pink)' : 'var(--green)';
+
+        document.getElementById('kpiSoc').textContent = `${st.SOC_pct.toFixed(3)} %`;
+
+        document.getElementById('mRpm').textContent = `${Math.round(st.rpm)} RPM`;
+        document.getElementById('mFlux').textContent = `${st.psi_mag.toFixed(3)} Wb`;
+        document.getElementById('mTorque').textContent = `${st.Te.toFixed(1)} N·m`;
+        document.getElementById('mVdc').textContent = `${st.Vdc.toFixed(1)} V`;
+      }
+
+      /* =====================================================================
+         8. INTERACTIVE CONTROLS & AUTO-START ANIMATION LOOP
+         ===================================================================== */
+      function updatePlayButton() {
+        const btn = document.getElementById('btnPause');
+        const badge = document.getElementById('liveBadge');
+        const dot = document.getElementById('liveDot');
+        const txt = document.getElementById('liveText');
+        if (running) {
+          btn.className = 'btn-primary';
+          btn.innerHTML = '&#10074;&#10074; Pause';
+          txt.textContent = 'LIVE RUNNING';
+          badge.style.color = 'var(--green)';
+          badge.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+          badge.style.background = 'rgba(16, 185, 129, 0.14)';
+          dot.style.background = 'var(--green)';
+          dot.style.boxShadow = '0 0 8px var(--green)';
+        } else {
+          btn.className = 'btn-paused';
+          btn.innerHTML = '&#9654; Resume';
+          txt.textContent = 'PAUSED';
+          badge.style.color = 'var(--yellow)';
+          badge.style.borderColor = 'rgba(255, 212, 59, 0.45)';
+          badge.style.background = 'rgba(255, 212, 59, 0.14)';
+          dot.style.background = 'var(--yellow)';
+          dot.style.boxShadow = '0 0 8px var(--yellow)';
+        }
+      }
+
+      document.getElementById('btnPause').addEventListener('click', () => {
+        running = !running;
+        updatePlayButton();
+      });
+
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        resetSim();
+        running = true;
+        updatePlayButton();
+        renderFrame(latestState);
+      });
+
+      document.getElementById('btnSpeed').addEventListener('click', () => {
+        speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 0.5 : 1);
+        document.getElementById('speedVal').textContent = `${speedMult}x`;
+      });
+
+      document.getElementById('btnGrade').addEventListener('click', () => {
+        gradeMode = gradeMode === 'AUTO' ? 'ON' : (gradeMode === 'ON' ? 'OFF' : 'AUTO');
+        document.getElementById('gradeText').textContent = `3° Uphill Grade: ${gradeMode}`;
+        const dot = document.getElementById('gradeDot');
+        if (gradeMode === 'OFF') {
+          dot.style.background = '#64748b';
+          dot.style.boxShadow = 'none';
+        } else if (gradeMode === 'ON') {
+          dot.style.background = '#ff922b';
+          dot.style.boxShadow = '0 0 6px #ff922b';
+        } else {
+          dot.style.background = '#2ee67a';
+          dot.style.boxShadow = '0 0 6px #2ee67a';
+        }
+      });
+
+      document.getElementById('btnLoop').addEventListener('click', () => {
+        loopEnabled = !loopEnabled;
+        const btn = document.getElementById('btnLoop');
+        const lt = document.getElementById('loopText');
+        lt.textContent = `Loop: ${loopEnabled ? 'ON' : 'OFF'}`;
+        if (loopEnabled) {
+          btn.classList.add('loop-active');
+          lt.style.color = '';
+        } else {
+          btn.classList.remove('loop-active');
+          lt.style.color = '#94a3b8';
+        }
+      });
+
+      function animateLoop() {
+        if (running) {
+          const stepsPerFrame = Math.max(1, Math.round(700 * speedMult));
+          const st = stepPhysics(stepsPerFrame);
+          if (st) {
+            if (history.length > 0 && st.t < history[history.length - 1].t) {
+              history = [];
+            }
+            if (history.length === 0 || st.t > history[history.length - 1].t) {
+              history.push(st);
+            }
+            renderFrame(st);
+          }
+        }
+        requestAnimationFrame(animateLoop);
+      }
+
+      // Auto-start immediately on window load
+      window.onload = function () {
+        resetSim();
+        resizeAllCanvases();
+        requestAnimationFrame(animateLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
